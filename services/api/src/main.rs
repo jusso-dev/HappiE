@@ -135,24 +135,24 @@ async fn main() -> anyhow::Result<()> {
     let app = Router::new()
         .route("/health", get(health))
         .route("/children", get(list_children).post(create_child))
-        .route("/children/:id", put(update_child).delete(delete_child))
-        .route("/children/:id/library", get(child_library))
+        .route("/children/{id}", put(update_child).delete(delete_child))
+        .route("/children/{id}/library", get(child_library))
         .route("/videos", get(list_videos).post(create_video))
         .route(
-            "/videos/:id",
+            "/videos/{id}",
             get(get_video).put(update_video).delete(delete_video),
         )
-        .route("/videos/:id/assign", post(assign_video))
-        .route("/videos/:id/assign/:child_id", delete(unassign_video))
-        .route("/videos/:id/playback-url", get(playback_url))
-        .route("/videos/:id/download-manifest", get(download_manifest))
+        .route("/videos/{id}/assign", post(assign_video))
+        .route("/videos/{id}/assign/{child_id}", delete(unassign_video))
+        .route("/videos/{id}/playback-url", get(playback_url))
+        .route("/videos/{id}/download-manifest", get(download_manifest))
         .route("/categories", get(list_categories).post(create_category))
         .route(
-            "/categories/:id",
+            "/categories/{id}",
             put(update_category).delete(delete_category),
         )
         .route("/devices/register", post(register_device))
-        .route("/devices/:id/sync", post(sync_device))
+        .route("/devices/{id}/sync", post(sync_device))
         .route("/watch-progress", post(watch_progress))
         .route("/uploads/presign", post(presign_upload))
         .route("/uploads/complete", post(complete_upload))
@@ -160,7 +160,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/storage/summary", get(storage_summary))
         .route("/imports/youtube/search", post(youtube_search))
         .route(
-            "/imports/youtube/search/:id/import",
+            "/imports/youtube/search/{id}/import",
             post(youtube_search_import),
         )
         .route("/imports/youtube/url", post(youtube_url))
@@ -169,18 +169,18 @@ async fn main() -> anyhow::Result<()> {
             get(list_video_sources).post(create_video_source),
         )
         .route(
-            "/video-sources/:id",
+            "/video-sources/{id}",
             put(update_video_source).delete(delete_video_source),
         )
-        .route("/video-sources/:id/poll", post(poll_video_source_now))
+        .route("/video-sources/{id}/poll", post(poll_video_source_now))
         .route("/imports", get(list_imports))
-        .route("/imports/:id", get(get_import).delete(delete_import))
-        .route("/imports/:id/cancel", post(cancel_import))
-        .route("/imports/:id/retry", post(retry_import))
+        .route("/imports/{id}", get(get_import).delete(delete_import))
+        .route("/imports/{id}/cancel", post(cancel_import))
+        .route("/imports/{id}/retry", post(retry_import))
         .route("/worker/imports/next", post(worker_next_import))
-        .route("/worker/imports/:id/status", post(worker_update_import))
+        .route("/worker/imports/{id}/status", post(worker_update_import))
         .route(
-            "/worker/imports/:id/playlist-items",
+            "/worker/imports/{id}/playlist-items",
             post(worker_create_playlist_items),
         )
         .merge(SwaggerUi::new("/docs").url("/openapi.json", ApiDoc::openapi()))
@@ -543,7 +543,7 @@ async fn download_manifest(
     ))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct DeviceRegister {
     child_profile_id: Option<Uuid>,
     name: String,
@@ -608,7 +608,7 @@ async fn sync_device(
     ))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct WatchProgressInput {
     child_profile_id: Uuid,
     video_id: Uuid,
@@ -627,7 +627,7 @@ async fn watch_progress(
     Ok(Json(json!({"ok": true})))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct PresignRequest {
     filename: String,
     content_type: String,
@@ -642,7 +642,7 @@ async fn presign_upload(
     Err(err("presigned raw uploads are disabled; use /uploads/direct so HappiE stores only optimized media"))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct CompleteUploadRequest {
     title: String,
     description: Option<String>,
@@ -1365,7 +1365,7 @@ async fn queue_due_video_sources(db: &PgPool) -> Result<(), sqlx::Error> {
     tx.commit().await
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct YoutubeSearchInput {
     query: String,
     limit: Option<i32>,
@@ -1429,7 +1429,7 @@ async fn youtube_search(
     Ok(Json(row_to_json(&row)))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct YoutubeSearchImportInput {
     selected_external_ids: Vec<String>,
     child_profile_id: Option<Uuid>,
@@ -1566,7 +1566,7 @@ async fn youtube_search_import(
     Ok(Json(result))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct YoutubeUrlInput {
     url: String,
     title: Option<String>,
